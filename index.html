@@ -1034,6 +1034,21 @@ function gSplit(text){
 const gUrl=(t,lang,i,n)=>"https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+lang
   +"&q="+encodeURIComponent(t)+"&total="+n+"&idx="+i+"&textlen="+t.length;
 
+/* Скачиваем mp3 через fetch с «браузерным» User-Agent, чтобы Google не блокировал
+   прямой запрос из <audio>. Возвращаем локальный blob: URL. */
+async function fetchGoogleTTS(text,lang,idx,total){
+  const resp=await fetch(gUrl(text,lang,idx,total),{
+    headers:{
+      "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "Accept":"audio/mpeg,audio/*;q=0.9,*/*;q=0.8"
+    }
+  });
+  if(!resp.ok)throw new Error("Google TTS: HTTP "+resp.status);
+  const blob=await resp.blob();
+  if(!blob.size)throw new Error("Google TTS: пустой ответ");
+  return URL.createObjectURL(blob);
+}
+
 const audioCache=new Map();
 
 function audioDuration(url,strict){
@@ -1051,7 +1066,7 @@ function getTTSAudio(text,cfg){
       p=(async()=>{
         const lang=cfg.uri.slice(2),parts=gSplit(text),chunks=[];
         for(let i=0;i<parts.length;i++){
-          const u=gUrl(parts[i],lang,i,parts.length);
+          const u=await fetchGoogleTTS(parts[i],lang,i,parts.length);
           chunks.push({url:u,dur:await audioDuration(u)});
         }
         return{kind:"g",chunks,dur:chunks.reduce((a,c)=>a+c.dur,0)};
