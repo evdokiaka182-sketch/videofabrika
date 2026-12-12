@@ -1238,14 +1238,19 @@ $("#diagBtn").onclick=async()=>{
       setTimeout(()=>{if(!st)log("  за 5 с речь не началась ✖");res()},5000);
     });
   }
-  /* 2. Google */
-  log("2) Голос Google (translate.google.com):");
-  await new Promise(res=>{
-    const a=new Audio();let fin=false;const done=m=>{if(fin)return;fin=true;log("  "+m);res()};
-    a.oncanplay=()=>{done("файл получен ✔");a.play().then(()=>log("  play() ✔")).catch(e=>log("  play() НЕ удался: "+e.name))};
-    a.onerror=()=>done("файл НЕ получен ✖ (код "+(a.error&&a.error.code)+"): Google блокирует запрос или нет доступа к нему");
-    a.src=gUrl("Проверка голоса Google","ru",0,1);setTimeout(()=>done("нет ответа за 8 с ✖"),8000);
-  });
+  /* 2. Google (через fetch + blob, как в основном коде) */
+  log("2) Голос Google (translate.google.com, через fetch):");
+  try{
+    const blobUrl=await fetchGoogleTTS("Проверка голоса Google","ru",0,1);
+    log("  файл получен ✔");
+    const a=new Audio();a.src=blobUrl;
+    await tmo(a.play(),6000);
+    log("  play() ✔");
+    await new Promise(r=>setTimeout(r,1200));
+    a.pause();
+  }catch(e){
+    log("  ✖ "+e.message+". Google недоступен из вашей сети — сработает голос браузера.");
+  }
   log("Готово. Сделайте скриншот этого блока и пришлите мне.");
 };
 function bindRange(id,key,labelId){
