@@ -86,6 +86,25 @@ select option,select optgroup{background:#1c1c2b;color:var(--text)}
 .vrow{display:flex;gap:8px}
 .vrow select{flex:1;min-width:0}
 .vrow .btn{padding:10px 16px;font-size:14px;white-space:nowrap}
+.infwrap{position:relative;width:min(100%,calc(min(78vh,640px)*9/16));margin:0 auto}
+.infeed{height:min(78vh,640px);overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;border-radius:24px;border:5px solid #222;background:#000;scrollbar-width:none;box-shadow:0 20px 60px #7c5cff30}
+.infeed::-webkit-scrollbar{display:none}
+.infeed .fitem{height:100%}
+.infeed .fphone{width:100%;height:100%}
+.finhint{text-align:center;font-size:13px;color:var(--muted);margin-top:8px}
+.feed{position:fixed;inset:0;z-index:95;background:#000;display:none}
+.feed.on{display:block}
+.fscroll{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.fitem{height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center}
+.fphone{width:min(100vw,calc(100vh*9/16));width:min(100vw,calc(100dvh*9/16));aspect-ratio:9/16;position:relative;overflow:hidden;background:#000;cursor:pointer}
+.fphone canvas{width:100%;height:100%;display:block;position:relative;z-index:1}
+.fctl{position:absolute;left:0;right:0;bottom:0;z-index:3;max-width:none;margin:0;padding:26px 12px 12px;background:linear-gradient(transparent,#000b);cursor:default}
+.fctl .tm{color:#fff}
+.fctl button{background:#ffffff26;border-color:#ffffff30;color:#fff}
+.fctl .seek{height:22px}
+.fclose{position:fixed;top:12px;right:12px;z-index:97;width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:20px;cursor:pointer}
+.fcount{position:fixed;left:12px;top:44px;z-index:97;color:#fff;background:#0008;border-radius:999px;padding:5px 12px;font-size:14px}
+.fhint{position:fixed;left:0;right:0;bottom:56px;z-index:97;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 6px #000;pointer-events:none;transition:opacity .6s}
 .sliders{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;font-size:13px;color:var(--muted)}
 .sliders input{width:100%;accent-color:var(--a1)}
 
@@ -191,7 +210,7 @@ select option,select optgroup{background:#1c1c2b;color:var(--text)}
       <div id="libBox" style="display:none">
         <div class="drop small" id="bgDrop">⬆ Загрузить фон в общую библиотеку: перетащите файл или нажмите
           <small>видео mp4 · mov · webm или картинка jpg · png · gif · webp. Файл станет доступен всем и останется в библиотеке, пока его не удалят.</small></div>
-        <input type="file" id="bgFile" accept="video/*,image/*,.mp4,.m4v,.mov,.webm,.jpg,.jpeg,.png,.gif,.webp" hidden>
+        <input type="file" id="bgFile" multiple accept="video/*,image/*,.mp4,.m4v,.mov,.webm,.jpg,.jpeg,.png,.gif,.webp" hidden>
         <div class="upbar" id="libUp"><div id="libUpTxt"></div><div class="trk"><i id="libBar"></i></div></div>
         <div class="libnote" id="libNote"></div>
         <div class="styles" id="libGrid"></div>
@@ -209,10 +228,6 @@ select option,select optgroup{background:#1c1c2b;color:var(--text)}
       <div class="stat note" id="voiceStat"></div>
       <button class="btn ghost" id="diagBtn" style="margin-top:8px;padding:9px 14px;font-size:14px">🔧 Проверить звук (диагностика)</button>
       <pre id="diagOut" style="display:none;white-space:pre-wrap;word-break:break-word;margin-top:8px;padding:12px;border-radius:12px;background:var(--panel2);font-size:13px;line-height:1.5;user-select:text"></pre>
-      <div class="sliders">
-        <label>Скорость: <b id="rateVal">1.0</b>×<input type="range" id="rateRange" min="0.7" max="1.4" step="0.05" value="1"></label>
-        <label>Тон: <b id="pitchVal">1.0</b><input type="range" id="pitchRange" min="0.6" max="1.5" step="0.05" value="1"></label>
-      </div>
 
       <button class="btn" id="genBtn" style="width:100%;margin-top:24px;font-size:17px">🚀 Создать видео</button>
     </div>
@@ -231,11 +246,13 @@ select option,select optgroup{background:#1c1c2b;color:var(--text)}
         </div>
       </div>
       <div class="ctl off" id="prevCtl"></div>
+      <div class="infwrap" id="inFeedWrap" style="display:none"><div class="infeed" id="inFeed"></div><div class="fcount" style="position:absolute;left:10px;top:10px" id="inCount"></div><div class="finhint">Листайте вниз — следующая часть ⬇</div></div>
       <div class="pactions">
         <button class="btn ghost" id="dlBtn" disabled>⬇ Скачать</button>
+        <button class="btn ghost" id="feedBtn" disabled>📱 Лента</button>
         <button class="btn" id="pubBtn" disabled>💾 Сохранить</button>
       </div>
-      <div class="hint">Видео зациклено и не заканчивается. Клавиши: ← → перемотка на 10 секунд, пробел — пауза.</div>
+      <div class="hint">Видео зациклено. Если оно длиннее минуты, оно делится на части по 60 секунд. Клавиши: ← → перемотка на 10 секунд, пробел — пауза.</div>
     </div>
   </div>
 </section>
@@ -245,6 +262,7 @@ select option,select optgroup{background:#1c1c2b;color:var(--text)}
   <div class="mywrap">
     <h2>Мои видео</h2>
     <p>Здесь все видео, которые вы сохранили. Открыть и удалить можно любое из них.</p>
+    <button class="btn" id="myFeedBtn" style="margin-bottom:14px">📱 Смотреть лентой</button>
     <div class="mygrid" id="myGrid"></div>
   </div>
 </section>
@@ -255,6 +273,13 @@ select option,select optgroup{background:#1c1c2b;color:var(--text)}
     <div class="phone" id="mPhone"><canvas id="mCanvas" width="540" height="960"></canvas></div>
     <div class="ctl" id="mCtl"></div>
   </div>
+</div>
+
+<div class="feed" id="feed">
+  <button class="fclose" id="fClose" title="Закрыть ленту">✕</button>
+  <div class="fcount" id="fCount"></div>
+  <div class="fhint" id="fHint">Листайте вниз — следующее видео ⬇</div>
+  <div class="fscroll" id="fScroll"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -990,6 +1015,20 @@ async function handleBgFile(f){
   const it=await uploadToLib(f);
   if(it){setBgTab("lib");selectBg("l-"+it.id);toast("Фон добавлен в общую библиотеку и выбран")}
 }
+/* несколько файлов сразу: грузим по очереди; в обратном порядке, чтобы в библиотеке они шли по алфавиту */
+async function handleBgFiles(files){
+  files=[...files];
+  if(files.length<2)return files[0]&&handleBgFile(files[0]);
+  files.sort((a,b)=>b.name.localeCompare(a.name,"ru",{numeric:true}));
+  let ok=0;
+  for(let i=0;i<files.length;i++){
+    toast("Загружаю "+(i+1)+" из "+files.length+"…");
+    while(LIB.busy)await new Promise(r=>setTimeout(r,200));
+    if(await uploadToLib(files[i]))ok++;
+  }
+  setBgTab("lib");
+  toast("Добавлено в общую библиотеку: "+ok+" из "+files.length,ok<files.length);
+}
 async function deleteFromLib(id){
   const it=LIB.items.find(x=>x.id===id);if(!it)return;
   const used=userVideos.filter(v=>v.bg&&v.bg.lib===id).length;
@@ -1013,31 +1052,13 @@ async function deleteFromLib(id){
 }
 
 /* =====================================================================
-   ОЗВУЧКА: нейроголоса с сервера (Supabase), ИИ-голоса Google и голоса браузера
+   ОЗВУЧКА: ИИ-голоса Google (бесплатно) и голоса браузера
    ===================================================================== */
 let VOICES=[],soundOn=true,speakOwner=null,speakTimer=null,speakToken=0,voiceChosen=false;
-const voiceCfg=SB_ON?{uri:"e:ru-RU-SvetlanaNeural",name:"Светлана · женский · русский",rate:1,pitch:1}:{uri:"g:ru",name:"Голос Google · русский",rate:1,pitch:1};   // uri: "g:ru/en" | "e:голос" (сервер) | voiceURI браузера | "none"
+const voiceCfg={uri:"g:ru",name:"Голос Google · русский",rate:1,pitch:1};   // uri: "g:ru/en" | voiceURI браузера | "none"
 const isRu=v=>(v.lang||"").toLowerCase().replace("_","-").startsWith("ru");
 const hasTTS="speechSynthesis" in window;
 const ttsAudio=new Audio();
-/* --- Нейроголоса с сервера: функция tts в Supabase возвращает готовый mp3, поэтому звук одинаков на любом устройстве --- */
-const isE=cfg=>!!(cfg&&cfg.uri&&cfg.uri.startsWith("e:"));
-const SERVER_VOICES=[
-  {id:"e:ru-RU-SvetlanaNeural",label:"Светлана · женский · русский"},
-  {id:"e:ru-RU-DariyaNeural",label:"Дарья · женский · русский"},
-  {id:"e:ru-RU-DmitryNeural",label:"Дмитрий · мужской · русский"}
-];
-const eRate=c=>Math.round(((c.rate||1)-1)*100), ePitch=c=>Math.round(((c.pitch||1)-1)*50);
-async function serverSpeak(text,cfg){
-  if(!SB_ON)throw new Error("сервер озвучки не подключён");
-  let r;
-  try{
-    r=await fetch(SB.url+"/functions/v1/"+(SB.fn||"tts"),{method:"POST",headers:{apikey:SB.key,...sbAuth(),"Content-Type":"application/json"},
-      body:JSON.stringify({text:text.slice(0,1500),voice:cfg.uri.slice(2),rate:eRate(cfg),pitch:ePitch(cfg)})});
-  }catch(e){throw new Error("нет связи с сервером озвучки")}
-  if(!r.ok){let m="ошибка сервера озвучки ("+r.status+")";try{m=(await r.json()).error||m}catch(e){}throw new Error(m)}
-  return URL.createObjectURL(await r.blob());
-}
 /* --- ИИ-голоса Google: бесплатные, без ключей, работают даже если страница открыта как файл --- */
 const isG=cfg=>!!(cfg&&cfg.uri&&cfg.uri.startsWith("g:"));
 const GOOGLE_VOICES=[
@@ -1065,7 +1086,7 @@ function audioDuration(url,strict){
   });
 }
 function getTTSAudio(text,cfg){
-  const key=[cfg.uri,eRate(cfg),ePitch(cfg),text].join("|");
+  const key=[cfg.uri,text].join("|");
   if(!audioCache.has(key)){
     let p;
     if(isG(cfg)){
@@ -1077,9 +1098,6 @@ function getTTSAudio(text,cfg){
         }
         return{kind:"g",chunks,dur:chunks.reduce((a,c)=>a+c.dur,0)};
       })().catch(e=>{audioCache.delete(key);throw e});
-    }else if(isE(cfg)){
-      p=serverSpeak(text,cfg).then(async url=>({url,dur:await audioDuration(url,true)}))
-        .catch(e=>{audioCache.delete(key);throw e});
     }else p=Promise.reject(new Error("неизвестный голос"));
     audioCache.set(key,p);
   }
@@ -1127,7 +1145,8 @@ function speakText(text,cfg,owner){
   speakTimer=setTimeout(()=>{try{synth.resume()}catch(e){}synth.speak(u)},90);   /* пауза после cancel() — иначе Chrome «глотает» речь */
 }
 function speakScene(pl,i,offsetMs){
-  const cfg=pl.v.voice||{},text=pl.v.scenes[i];
+  let cfg=pl.v.voice||{};const text=pl.v.scenes[i];
+  if(cfg.uri&&cfg.uri.startsWith("e:"))cfg={...cfg,uri:"g:ru"};   /* старые ролики с серверным голосом */
   if(!text||!text.trim())return;
   if(isG(cfg)){
     stopSpeech();const tok=speakToken;speakOwner=pl;
@@ -1135,27 +1154,13 @@ function speakScene(pl,i,offsetMs){
       if(tok===speakToken)gStart(r.chunks,offsetMs||0,pl);
     }).catch(e=>toast("Онлайн-озвучка Google: "+e.message,true));
     const nx=pl.v.scenes[i+1];if(nx&&nx.trim())getTTSAudio(nx,cfg).catch(()=>{});
-  }else if(isE(cfg)){
-    clearTimeout(speakTimer);speakToken++;const tok=speakToken;
-    if(hasTTS)try{speechSynthesis.cancel()}catch(e){}
-    speakOwner=pl;
-    getTTSAudio(text,cfg).then(({url})=>{
-      if(tok!==speakToken)return;
-      ttsAudio.onended=null;
-      ttsAudio.onloadedmetadata=()=>{
-        try{if(offsetMs>50)ttsAudio.currentTime=Math.min(offsetMs/1000,Math.max(0,ttsAudio.duration-.1))}catch(e){}
-        ttsAudio.play().catch(()=>{});
-      };
-      ttsAudio.src=url;
-    }).catch(e=>toast("Озвучка с сервера: "+e.message,true));
-    const nx=pl.v.scenes[i+1];if(nx&&nx.trim())getTTSAudio(nx,cfg).catch(()=>{});
   }else speakText(text,cfg,pl);
 }
 /* озвучиваем все сцены заранее */
 async function prepareVoice(v,onProg){
   const cfg=v.voice;
   if(!cfg)return true;
-  if(!(isG(cfg)||isE(cfg))){delete cfg.durs;return true}
+  if(!isG(cfg)){delete cfg.durs;return true}
   const n=v.scenes.length,durs=new Array(n);let done=0,next=0;
   try{
     const W=2;   /* не больше 2 запросов одновременно */
@@ -1163,7 +1168,7 @@ async function prepareVoice(v,onProg){
       while(next<n){
         const k=next++;
         if(!v.scenes[k].trim()){durs[k]=2600}
-        else{const {dur}=await getTTSAudio(v.scenes[k],cfg);durs[k]=Math.round(dur*1000+450)}
+        else{const {dur}=await getTTSAudio(v.scenes[k],cfg);durs[k]=Math.round(dur*1000+150)}
         onProg&&onProg(++done,n);
       }
     }));
@@ -1178,7 +1183,7 @@ async function prepareVoice(v,onProg){
 /* --- выпадающий список голосов --- */
 function updateVoiceStat(){
   const s=$("#voiceStat");
-  let t=isE(voiceCfg)?"Нейроголос с сервера: звучит одинаково на любом устройстве, нужен интернет. Если сервер недоступен, сработает голос браузера. ":"Голос Google бесплатный, нужен только интернет; скорость и тон у него не регулируются. Если он не звучит, сработает голос браузера. ";
+  let t="Голос Google бесплатный, нужен только интернет. Если он не звучит, сработает голос браузера. ";
   if(!hasTTS)t+="⚠ Браузер не поддерживает резервную озвучку — используйте Chrome, Edge или Safari.";
   else if(!VOICES.length)t+="⚠ Голоса браузера на этом устройстве не найдены.";
   if(!isHttp&&!SB_ON)t+=" Общая библиотека фонов недоступна: откройте сайт через server.js (http://localhost:8080).";
@@ -1189,7 +1194,6 @@ function renderVoiceSel(){
   let h=`<option value="none">🔇 Без озвучки (только субтитры)</option>`;
   h+=`<optgroup label="ИИ-голоса Google — онлайн, бесплатно">`+
      GOOGLE_VOICES.map(v=>`<option value="${v.id}">${v.label}</option>`).join("")+`</optgroup>`;
-  if(SB_ON)h+=`<optgroup label="Нейроголоса с сервера — одинаково на всех устройствах">`+SERVER_VOICES.map(v=>`<option value="${v.id}">${v.label}</option>`).join("")+`</optgroup>`;
   const lbl=n=>esc(n.replace(/^(Microsoft|Google)\s+/,""));
   const ru=VOICES.filter(isRu).sort((a,b)=>/Natural/i.test(b.name)-/Natural/i.test(a.name)),other=VOICES.filter(v=>!isRu(v));
   if(ru.length)h+=`<optgroup label="Голоса браузера — русские">`+ru.map(v=>`<option value="${esc(v.voiceURI)}">${lbl(v.name)} · ${esc(v.lang)}</option>`).join("")+`</optgroup>`;
@@ -1201,7 +1205,7 @@ function renderVoiceSel(){
 function loadVoices(){
   if(!hasTTS)return;
   VOICES=speechSynthesis.getVoices();
-  if(!isG(voiceCfg)&&!isE(voiceCfg)&&(!voiceCfg.uri||(voiceCfg.uri!=="none"&&!VOICES.some(v=>v.voiceURI===voiceCfg.uri)))){
+  if(!isG(voiceCfg)&&(!voiceCfg.uri||(voiceCfg.uri!=="none"&&!VOICES.some(v=>v.voiceURI===voiceCfg.uri)))){
     const d=VOICES.find(v=>isRu(v)&&/Natural/i.test(v.name))||VOICES.find(isRu)||VOICES[0];
     if(d){voiceCfg.uri=d.voiceURI;voiceCfg.name=d.name}
   }
@@ -1226,10 +1230,6 @@ $("#voicePv").onclick=()=>{
     getTTSAudio("Привет! Так будет звучать ваше видео.",{uri,rate:voiceCfg.rate,pitch:voiceCfg.pitch})
       .then(r=>gStart(r.chunks,0,null))
       .catch(err=>toast("Онлайн-озвучка Google: "+err.message,true));
-  }else if(uri.startsWith("e:")){
-    getTTSAudio("Привет! Так будет звучать ваше видео.",{uri,rate:voiceCfg.rate,pitch:voiceCfg.pitch})
-      .then(({url})=>{ttsAudio.onended=null;ttsAudio.onloadedmetadata=null;ttsAudio.src=url;ttsAudio.play().catch(()=>{})})
-      .catch(err=>toast("Озвучка с сервера: "+err.message,true));
   }else{
     const vo=VOICES.find(v=>v.voiceURI===uri);
     speakText(vo&&!isRu(vo)?"Hello! This is how your video will sound.":"Привет! Так будет звучать ваше видео.",{uri,rate:voiceCfg.rate,pitch:voiceCfg.pitch},null);
@@ -1274,22 +1274,8 @@ $("#diagBtn").onclick=async()=>{
     a.onerror=()=>done("файл НЕ получен ✖ (код "+(a.error&&a.error.code)+"): Google блокирует запрос или нет доступа к нему");
     a.src=gUrl("Проверка голоса Google","ru",0,1);setTimeout(()=>done("нет ответа за 8 с ✖"),8000);
   });
-  if(SB_ON){
-    log("3) Нейроголос с сервера (Supabase, функция tts):");
-    try{
-      const url=await tmo(serverSpeak("Проверка голоса с сервера",{uri:"e:ru-RU-SvetlanaNeural",rate:1,pitch:1}),30000);
-      log("  аудио получено ✔");await playUrl(url,"сервер");
-    }catch(e){log("  ✖ "+e.message)}
-  }else log("3) Сервер озвучки: не настроен (в index.html не заполнены адрес и ключ Supabase)");
   log("Готово. Сделайте скриншот этого блока и пришлите мне.");
 };
-function bindRange(id,key,labelId){
-  $(id).oninput=e=>{voiceCfg[key]=+e.target.value;$(labelId).textContent=(+e.target.value).toFixed(1)};
-  $(id).onchange=()=>{if(current)applyVideoSettings()};
-}
-bindRange("#rateRange","rate","#rateVal");
-bindRange("#pitchRange","pitch","#pitchVal");
-
 function setSound(on){
   soundOn=on;
   $("#soundBtn").textContent=on?"🔊":"🔇";
@@ -1403,7 +1389,7 @@ class Player{
   /* фон-видео идёт по кругу, пока идёт текст; при перемотке встаёт на нужное место */
   syncVid(seek){
     const v=this.vid;if(!v)return;
-    if(seek){const d=v.duration;if(isFinite(d)&&d>0){try{v.currentTime=(this.t/1000)%d}catch(e){}}}
+    if(seek){const d=v.duration;if(isFinite(d)&&d>0){try{v.currentTime=((this.t+(this.v.bgOffset||0))/1000)%d}catch(e){}}}
     if(this.playing)v.play().catch(()=>{});else v.pause();
   }
   /* озвучка голосом выключена: звук выключен или выбрано «без озвучки» */
@@ -1492,7 +1478,12 @@ class Player{
       });
       if(cur.length)lines.push(cur);
       const lh=fs*1.25,cy=(this.bgEl||this.layer||this.vid)?H/2:300,top=cy-(lines.length*lh)/2+fs*.8;
-      const visible=Math.min(words.length,Math.floor(Math.min(local/0.65,1)*words.length)+1);
+      /* слова появляются по ходу речи (длинные слова занимают больше времени), без подпрыгиваний */
+      const durMs=this.durs[i],speechFrac=Math.max(.55,1-170/durMs),prog=Math.min(local/speechFrac,1);
+      const wt=words.map(w=>w.length+1.5),wsum=wt.reduce((x,y)=>x+y,0);
+      const starts=[];let cs=0;wt.forEach(x=>{starts.push(cs/wsum);cs+=x});
+      let curW=0;starts.forEach((s,k)=>{if(prog>=s)curW=k});
+      const sceneA=Math.min(1,(1-local)*durMs/110);   /* текст плавно гаснет в самом конце сцены */
       let idx=0;
       lines.forEach((ln,li)=>{
         const wFull=g.measureText(ln.join(" ")).width;
@@ -1500,13 +1491,11 @@ class Player{
         g.textAlign="left";
         ln.forEach(w=>{
           const ww=g.measureText(w+" ").width;
-          if(idx<visible){
-            const isLast=idx===visible-1;
-            g.save();
+          if(prog>=starts[idx]){
+            const a=Math.min(1,(prog-starts[idx])*durMs*speechFrac/120)*sceneA;
+            g.save();g.globalAlpha=Math.max(0,a);
             g.shadowColor="rgba(0,0,0,.8)";g.shadowBlur=14;g.shadowOffsetY=4;
-            if(isLast){const sc=1+.12*Math.sin(Math.min((local*words.length-idx+1),1)*Math.PI);
-              g.translate(x+ww/2,y-fs*.3);g.scale(sc,sc);g.translate(-(x+ww/2),-(y-fs*.3));g.fillStyle=accent}
-            else g.fillStyle="#fff";
+            g.fillStyle=(idx===curW&&prog<1)?accent:"#fff";
             g.fillText(w,x,y);g.restore();
           }
           x+=ww;idx++;
@@ -1613,7 +1602,7 @@ async function handleTextFile(file){
 /* =====================================================================
    СТРАНИЦА «СОЗДАТЬ»
    ===================================================================== */
-let bgKey="a-soap",bg={type:"anim",id:"soap"},accent=null,current=null,page="create",applyToken=0;
+let bgKey="a-soap",bg={type:"anim",id:"soap"},accent=null,current=null,srcV=null,parts=[],partIdx=0,page="create",applyToken=0;
 const SOAP_ACCENT="#fff6a8",VIDEO_ACCENT="#fff36b";
 const prevPlayer=new Player($("#prevCanvas"),{scenes:[" "],style:"soap"});
 const modalPlayer=new Player($("#mCanvas"),{scenes:[" "],style:"soap"});
@@ -1653,20 +1642,38 @@ $("#libGrid").addEventListener("mouseover",e=>{
 });
 $("#libGrid").addEventListener("mouseleave",stopLibHover);
 
+/* видео длиннее минуты делится на части по сценам: каждая следующая начинается там, где закончилась прошлая */
+const PART_MS=60000;
+function makeParts(src){
+  const durs=calcDurs(src),hasD=!!(src.voice&&src.voice.durs&&src.voice.durs.length===src.scenes.length);
+  const groups=[];let cur=null;
+  durs.forEach((d,i)=>{
+    if(!cur||cur.ms+d>PART_MS){cur={from:i,to:i,ms:d,start:groups.length?groups[groups.length-1].end:0};groups.push(cur);cur.end=cur.start+d}
+    else{cur.to=i;cur.ms+=d;cur.end=cur.start+cur.ms}
+  });
+  if(groups.length<2)return [src];
+  return groups.map((g,k)=>{
+    const p={...src,id:src.id+"_"+(k+1),title:`${src.title} (часть ${k+1} из ${groups.length})`,
+      scenes:src.scenes.slice(g.from,g.to+1),voice:{...src.voice},bgOffset:g.start,part:k+1,parts:groups.length};
+    if(hasD)p.voice.durs=src.voice.durs.slice(g.from,g.to+1);else delete p.voice.durs;
+    return p;
+  });
+}
 function applyVideoSettings(){
-  if(!current)return;
-  current.style="soap";current.bg=bg;current.accent=accent;
-  current.voice={...voiceCfg};
+  if(!srcV)return;
+  srcV.style="soap";srcV.bg=bg;srcV.accent=accent;
+  srcV.voice={...voiceCfg};
   const my=++applyToken;
   (async()=>{
-    await prepareVoice(current,(k,n)=>{$("#voiceStat").textContent=`Озвучиваю сцену ${k} из ${n}…`});
+    await prepareVoice(srcV,(k,n)=>{$("#voiceStat").textContent=`Озвучиваю сцену ${k} из ${n}…`});
     updateVoiceStat();
     if(my!==applyToken)return;
-    prevPlayer.setVideo(current);prevPlayer.play();updateButtons();
+    parts=makeParts(srcV);partIdx=Math.min(partIdx,parts.length-1);current=parts[partIdx];
+    showPreview();updateButtons();
   })();
 }
 function updateButtons(){
-  $("#dlBtn").disabled=!current;
+  $("#dlBtn").disabled=!current;$("#feedBtn").disabled=!current;
   $("#dlBtn").title="";
 }
 function selectBg(key){
@@ -1717,7 +1724,11 @@ function makeDrop(zone,input,handler){
   zone.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)handler(f)});
 }
 makeDrop($("#fileDrop"),$("#fileInput"),handleTextFile);
-makeDrop($("#bgDrop"),$("#bgFile"),handleBgFile);
+$("#bgDrop").onclick=()=>$("#bgFile").click();
+$("#bgFile").onchange=e=>{const fl=[...e.target.files];e.target.value="";if(fl.length)handleBgFiles(fl)};
+["dragenter","dragover"].forEach(ev=>$("#bgDrop").addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();$("#bgDrop").classList.add("over")}));
+["dragleave","drop"].forEach(ev=>$("#bgDrop").addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();$("#bgDrop").classList.remove("over")}));
+$("#bgDrop").addEventListener("drop",e=>{if(e.dataTransfer.files.length)handleBgFiles(e.dataTransfer.files)});
 /* файл можно бросить на всю форму: текст пойдёт в поле, картинка или видео — в общую библиотеку фонов */
 const formCard=$("#formCard");
 formCard.addEventListener("dragover",e=>{e.preventDefault();formCard.classList.add("dragover")});
@@ -1741,7 +1752,7 @@ $("#genBtn").onclick=async()=>{
   const text=$("#textInput").value.trim();
   if(!text)return toast("Вставьте текст или загрузите файл с текстом",true);
   const ov=$("#genOv");
-  genT0=Date.now();genLast=0;$("#genEta").textContent="";
+  genT0=Date.now();genLast=0;$("#genEta").textContent="";showSingle();
   ov.classList.add("on");$("#genBtn").disabled=true;
   try{
     genProg(4,"Разбиваю текст на сцены…");
@@ -1753,12 +1764,12 @@ $("#genBtn").onclick=async()=>{
     await prepareVoice(v,(k,n)=>{genProg(10+80*(k/n),`Озвучиваю сцену ${k} из ${n}…`)});
     genProg(92,"Собираю видео…");
     await new Promise(r=>setTimeout(r,300));
-    current=v;
-    prevPlayer.setVideo(current);prevPlayer.play();
+    srcV=v;parts=makeParts(v);partIdx=0;current=parts[0];
+    showPreview();
     $("#prevEmpty").style.display="none";$("#prevCtl").classList.remove("off");
     $("#pubBtn").disabled=false;updateButtons();
     genProg(100,"Готово!");
-    toast(`Видео готово! ${scenes.length>1?scenes.length+" сцен, ":""}оно зациклено 🎉`);
+    toast(parts.length>1?`Видео длиннее минуты — разделено на ${parts.length} части 🎉`:`Видео готово! ${scenes.length>1?scenes.length+" сцен, ":""}оно зациклено 🎉`);
   }finally{
     setTimeout(()=>ov.classList.remove("on"),700);
     $("#genBtn").disabled=false;
@@ -1766,38 +1777,124 @@ $("#genBtn").onclick=async()=>{
 };
 $("#pubBtn").onclick=()=>{
   if(!current)return;
-  userVideos.unshift(JSON.parse(JSON.stringify(current)));
+  const add=JSON.parse(JSON.stringify(parts));
+  userVideos.unshift(...add);
   if(!store.set("vf_videos",userVideos)){
-    userVideos.shift();
+    userVideos.splice(0,add.length);
     return toast("Не хватило места в браузере. Удалите старые видео из «Мои видео».",true);
   }
-  toast("Сохранено в «Мои видео»");
+  toast(parts.length>1?"Все "+parts.length+" части сохранены в «Мои видео»":"Сохранено в «Мои видео»");
   setTimeout(()=>go("my"),700);
 };
+function recordPart(video,label,btn){
+  return new Promise(async resolve=>{
+    const cv=document.createElement("canvas");cv.width=540;cv.height=960;
+    const p=new Player(cv,video);await p.bgPromise;
+    Object.defineProperty(p,"ttsMuted",{get:()=>true});
+    const rec=new MediaRecorder(cv.captureStream(30),{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm",videoBitsPerSecond:4e6});
+    const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    let iv=0,prev=0;
+    rec.onstop=()=>{
+      clearInterval(iv);p.stop();p.unmount();
+      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(chunks,{type:"video/webm"}));
+      a.download=(video.title||"video").replace(/[^\wа-яё ]/gi,"")+".webm";a.click();
+      setTimeout(resolve,600);
+    };
+    rec.start(1000);p.play();
+    /* запись идёт в реальном времени ровно один проход по тексту; короткий фон-видео повторяется сам */
+    iv=setInterval(()=>{
+      btn.textContent=label+Math.min(99,Math.round(p.t/p.total*100))+"%";
+      if((p.t<prev-1000||p.t>=p.total-250)&&rec.state==="recording")rec.stop();
+      prev=p.t;
+    },250);
+  });
+}
 $("#dlBtn").onclick=async()=>{
   if(!current)return;
   if(!window.MediaRecorder)return toast("Браузер не поддерживает запись",true);
-  const btn=$("#dlBtn");btn.disabled=true;btn.textContent="Запись… 0%";
-  const cv=document.createElement("canvas");cv.width=540;cv.height=960;
-  const p=new Player(cv,current);await p.bgPromise;
-  Object.defineProperty(p,"ttsMuted",{get:()=>true});
-  const rec=new MediaRecorder(cv.captureStream(30),{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm",videoBitsPerSecond:4e6});
-  const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  let iv=0,prev=0;
-  rec.onstop=()=>{
-    clearInterval(iv);p.stop();p.unmount();
-    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(chunks,{type:"video/webm"}));
-    a.download=(current.title||"video").replace(/[^\wа-яё ]/gi,"")+".webm";a.click();
-    btn.disabled=false;btn.textContent="⬇ Скачать";toast("Файл сохранён: весь текст от начала до конца, без звука");
-  };
-  rec.start(1000);p.play();
-  /* запись идёт в реальном времени ровно один проход по тексту; короткий фон-видео повторяется сам */
-  iv=setInterval(()=>{
-    btn.textContent="Запись… "+Math.min(99,Math.round(p.t/p.total*100))+"%";
-    if((p.t<prev-1000||p.t>=p.total-250)&&rec.state==="recording")rec.stop();
-    prev=p.t;
-  },250);
+  const btn=$("#dlBtn");btn.disabled=true;
+  for(let i=0;i<parts.length;i++)
+    await recordPart(parts[i],parts.length>1?`Часть ${i+1}/${parts.length}: запись `:"Запись… ",btn);
+  btn.disabled=false;btn.textContent="⬇ Скачать";
+  toast(parts.length>1?"Сохранено "+parts.length+" файла (части по порядку), без звука":"Файл сохранён: весь текст от начала до конца, без звука");
 };
+
+/* =====================================================================
+   ЛЕНТА: видео друг за другом, листаешь вниз — появляется следующее
+   ===================================================================== */
+function makeFeed(sc,list,o){
+  o=o||{};
+  sc.innerHTML="";
+  const pls=[];let act=-1;
+  list.forEach(()=>{
+    const it=document.createElement("div");it.className="fitem";
+    it.innerHTML='<div class="fphone"><canvas width="540" height="960"></canvas><div class="ctl fctl"></div></div>';
+    it.querySelector(".fphone").onclick=()=>{const p=pls[act];if(p)p.playing?p.pause():p.play()};
+    it.querySelector(".fctl").onclick=e=>e.stopPropagation();
+    sc.appendChild(it);
+  });
+  const set=i=>{
+    if(i===act)return;
+    if(pls[act])pls[act].pause();
+    act=i;
+    if(o.countEl)o.countEl.textContent=(i+1)+" / "+list.length;
+    pls.forEach((p,j)=>{if(p&&Math.abs(j-i)>1){p.stop();p.unmount();pls[j]=null}});
+    [i-1,i,i+1].forEach(j=>{
+      if(j<0||j>=list.length||pls[j])return;
+      pls[j]=new Player(sc.children[j].querySelector("canvas"),list[j]);
+      bindControls(sc.children[j].querySelector(".fctl"),pls[j]);   /* перемотка ±10 с, ползунок, пауза */
+    });
+    stopSpeech();pls[i].t=0;pls[i].play();
+  };
+  const obs=new IntersectionObserver(es=>{
+    es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.6)set([...sc.children].indexOf(e.target))});
+  },{root:sc,threshold:[.6]});
+  [...sc.children].forEach(c=>obs.observe(c));
+  const st=o.start||0;
+  if(st){sc.scrollTop=st*sc.clientHeight}
+  set(st);
+  return{
+    toggle(){const p=pls[act];if(p)p.playing?p.pause():p.play()},
+    cur:()=>pls[act],
+    pause(){const p=pls[act];if(p)p.pause()},
+    state:()=>({act,pl:pls.map(x=>x?(x.playing?"P":"-"):"x").join("")}),
+    destroy(){obs.disconnect();pls.forEach(p=>{if(p){p.stop();p.unmount()}});pls.length=0;act=-1;stopSpeech();sc.innerHTML=""}
+  };
+}
+/* лента на весь экран */
+let bigFeed=null;
+function openFeed(list,start){
+  if(!list||!list.length)return;
+  prevPlayer.pause();modalPlayer.stop();if(inFeed)inFeed.pause();
+  $("#feed").classList.add("on");document.body.style.overflow="hidden";
+  $("#fHint").style.opacity=1;setTimeout(()=>{$("#fHint").style.opacity=0},3500);
+  bigFeed=makeFeed($("#fScroll"),list,{start,countEl:$("#fCount")});
+}
+function closeFeed(){
+  if(bigFeed){bigFeed.destroy();bigFeed=null}
+  $("#feed").classList.remove("on");document.body.style.overflow="";
+}
+$("#fClose").onclick=closeFeed;
+$("#feedBtn").onclick=()=>openFeed(parts,0);
+$("#myFeedBtn").onclick=()=>userVideos.length?openFeed(userVideos,0):toast("Сначала сохраните хотя бы одно видео",true);
+/* лента прямо на странице «Создать»: все части видео друг под другом */
+let inFeed=null;
+function showSingle(){
+  if(inFeed){inFeed.destroy();inFeed=null}
+  $("#inFeedWrap").style.display="none";$("#prevPhone").style.display="";$("#prevCtl").style.display="";
+}
+function showPreview(){
+  if(parts.length>1){
+    prevPlayer.pause();
+    $("#prevPhone").style.display="none";$("#prevCtl").style.display="none";
+    $("#inFeedWrap").style.display="block";
+    if(inFeed){inFeed.destroy()}
+    inFeed=makeFeed($("#inFeed"),parts,{countEl:$("#inCount")});
+  }else{
+    showSingle();
+    prevPlayer.setVideo(current);prevPlayer.play();
+  }
+}
 
 /* =====================================================================
    МОИ ВИДЕО
@@ -1852,8 +1949,15 @@ $("#mClose").onclick=closeModal;
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
 
 document.addEventListener("keydown",e=>{
+  if($("#feed").classList.contains("on")){
+    if(e.key==="Escape")closeFeed();
+    else if(e.key==="ArrowDown"||e.key==="ArrowUp"){$("#fScroll").scrollBy({top:(e.key==="ArrowDown"?1:-1)*innerHeight,behavior:"smooth"});e.preventDefault()}
+    else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){const p=bigFeed&&bigFeed.cur();if(p)p.seekBy(e.key==="ArrowLeft"?-10000:10000);e.preventDefault()}
+    else if(e.key===" "){if(bigFeed)bigFeed.toggle();e.preventDefault()}
+    return;
+  }
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
-  const p=$("#modal").classList.contains("on")?modalPlayer:(page==="create"&&current?prevPlayer:null);
+  const p=$("#modal").classList.contains("on")?modalPlayer:(page==="create"&&current?((inFeed&&$("#inFeedWrap").style.display!=="none")?inFeed.cur():prevPlayer):null);
   if(e.key==="Escape"&&p===modalPlayer)return closeModal();
   if(!p)return;
   if(e.key==="ArrowLeft"){p.seekBy(-10000);e.preventDefault()}
@@ -1865,7 +1969,7 @@ function go(p){
   page=p;
   $$("section").forEach(s=>s.classList.toggle("active",s.id==="page-"+p));
   $$("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
-  if(p!=="create")prevPlayer.pause();
+  if(p!=="create"){prevPlayer.pause();if(inFeed)inFeed.pause()}
   if(p==="my")renderMy();
   window.scrollTo(0,0);
 }
